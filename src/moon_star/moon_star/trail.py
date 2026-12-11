@@ -8,7 +8,7 @@ DOT_SDF = """<?xml version='1.0'?>
     <link name='l'>
       <visual name='v'>
         <geometry><sphere><radius>0.05</radius></sphere></geometry>
-        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.9 0 1</diffuse></material>
+        <material><ambient>{color} 1</ambient><diffuse>{color} 1</diffuse></material>
       </visual>
     </link>
   </model>
@@ -16,11 +16,12 @@ DOT_SDF = """<?xml version='1.0'?>
 
 
 class Trail:
-    def __init__(self, node, prefix, spacing=0.12, z=1.03):
+    def __init__(self, node, prefix, spacing=0.12, z=1.03, color='1 0.9 0'):
         self.node = node
         self.prefix = prefix
         self.spacing = spacing
         self.z = z
+        self.color = color
         self.count = 0
         self.last = None
         self.cli = node.create_client(SpawnEntity, '/spawn_entity')
@@ -34,7 +35,7 @@ class Trail:
         self.last = (x, y)
         req = SpawnEntity.Request()
         req.name = f'{self.prefix}_{self.count}'
-        req.xml = DOT_SDF.format(name=req.name)
+        req.xml = DOT_SDF.format(name=req.name, color=self.color)
         req.initial_pose.position.x = float(x)
         req.initial_pose.position.y = float(y)
         req.initial_pose.position.z = float(self.z)

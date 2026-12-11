@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'crescent_node = moon_star.crescent_node:main',
+            'star_node = moon_star.star_node:main',
         ],
     },
 )

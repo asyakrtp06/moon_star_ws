@@ -9,23 +9,29 @@ from std_srvs.srv import Trigger
 from moon_star.trail import Trail
 
 
-def build_crescent(R=3.0, r=2.4, d=1.2, step=0.15):
-    """Hilal rotasi: dis daire yayi + ic daire yayi (nokta listesi)."""
+def build_crescent(R=3.0, r=2.4, d=1.2, step=0.12):
+    """Hilal: dis daire (merkez 0,0) ve ic daire (merkez d,0) kesisim noktalarinda birlesir."""
     ix = (R * R - r * r + d * d) / (2 * d)
     iy = math.sqrt(R * R - ix * ix)
-    a_out = math.atan2(iy, ix)               # dis daire, ust kesisim acisi
-    a_in = math.atan2(iy, ix - d)            # ic daire, ust kesisim acisi
-    pts = []
-    # dis yay: ust kesisimden saat yonunun tersine, alt kesisime
-    n = int(R * (2 * math.pi - 2 * a_out) / step)
-    for i in range(n + 1):
-        a = a_out + (2 * math.pi - 2 * a_out) * i / n
+    top = (ix, iy)
+    bottom = (ix, -iy)
+    a_out = math.atan2(iy, ix)
+    a_in = math.atan2(iy, ix - d)
+    pts = [top]
+    # dis yay: ust kesisimden alt kesisime (buyuk yay, sol taraftan)
+    sweep = 2 * math.pi - 2 * a_out
+    n = max(2, int(R * sweep / step))
+    for i in range(1, n):
+        a = a_out + sweep * i / n
         pts.append((R * math.cos(a), R * math.sin(a)))
-    # ic yay: alt kesisimden saat yonunda, ust kesisime
-    n = int(r * (2 * math.pi - 2 * a_in) / step)
-    for i in range(n + 1):
-        a = (2 * math.pi - a_in) - (2 * math.pi - 2 * a_in) * i / n
+    pts.append(bottom)
+    # ic yay: alt kesisimden ust kesisime
+    sweep_in = 2 * math.pi - 2 * a_in
+    n = max(2, int(r * sweep_in / step))
+    for i in range(1, n):
+        a = (2 * math.pi - a_in) - sweep_in * i / n
         pts.append((d + r * math.cos(a), r * math.sin(a)))
+    pts.append(top)
     return pts
 
 
@@ -76,12 +82,13 @@ class CrescentNode(Node):
     def loop(self):
         if not self.running:
             return
-        if self.idx >= 1:
+        at_tip = self.idx in (0, 1, len(self.path) - 2, len(self.path) - 1)
+        if self.idx >= 1 and not at_tip:
             self.trail.update(self.x, self.y)
         self.rem_pub.publish(Float32(data=float(self.remaining())))
         tx, ty = self.path[self.idx]
         dist = math.hypot(tx - self.x, ty - self.y)
-        if dist < 0.15:
+        if dist < 0.10:
             self.idx += 1
             if self.idx >= len(self.path):
                 self.cmd_pub.publish(Twist())
@@ -94,7 +101,7 @@ class CrescentNode(Node):
         err = math.atan2(math.sin(err), math.cos(err))
         cmd = Twist()
         cmd.angular.z = max(-1.5, min(1.5, 2.0 * err))
-        cmd.linear.x = 0.3 if abs(err) < 0.5 else 0.0
+        cmd.linear.x = 0.25 if abs(err) < 0.25 else 0.0
         self.cmd_pub.publish(cmd)
 
 
