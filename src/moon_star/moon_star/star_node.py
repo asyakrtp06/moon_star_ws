@@ -35,6 +35,11 @@ class StarNode(Node):
         self.waiting = False
         self.x = self.y = self.yaw = 0.0
         self.create_timer(0.05, self.loop)
+        self.declare_parameter('auto', False)
+        self.declare_parameter('corner_wait', 3.0)
+        self.auto = self.get_parameter('auto').value
+        self.corner_wait = self.get_parameter('corner_wait').value
+        self.wait_start = None
         self.get_logger().info('Star node ready. Waiting for /crescent_done')
 
     def odom_cb(self, msg):
@@ -76,6 +81,12 @@ class StarNode(Node):
             return
         if self.waiting:
             self.cmd_pub.publish(Twist())   # kosede dur
+            if self.auto and self.wait_start is not None:
+                waited = (self.get_clock().now() - self.wait_start).nanoseconds / 1e9
+                if waited >= self.corner_wait:
+                    self.idx += 1
+                    self.waiting = False
+                    self.get_logger().info('Auto mode: continuing')
             return
         self.rem_pub.publish(Float32(data=float(self.remaining())))
         if self.idx >= 1:                   # ilk gecis yolunda iz yok
@@ -91,6 +102,7 @@ class StarNode(Node):
                 self.get_logger().info('Star finished')
             else:
                 self.waiting = True
+                self.wait_start = self.get_clock().now()
                 self.get_logger().info(
                     f'Corner {self.idx + 1}/5 reached. Call /continue_star')
             return

@@ -50,9 +50,23 @@ class CrescentNode(Node):
         self.running = False
         self.x = self.y = self.yaw = 0.0
         self.create_timer(0.05, self.loop)
+        self.declare_parameter('auto', False)
+        if self.get_parameter('auto').value:
+            self.got_odom = False
+            self.auto_timer = self.create_timer(10.0, self.auto_start)
         self.get_logger().info('Crescent node ready. Call /start_crescent')
 
+    def auto_start(self):
+        if not getattr(self, 'got_odom', False):
+            return
+        self.auto_timer.cancel()
+        if not self.running:
+            self.idx = 0
+            self.running = True
+            self.get_logger().info('Auto mode: crescent started')
+
     def odom_cb(self, msg):
+        self.got_odom = True
         self.x = msg.pose.pose.position.x
         self.y = msg.pose.pose.position.y
         q = msg.pose.pose.orientation
