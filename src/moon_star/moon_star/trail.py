@@ -16,7 +16,7 @@ DOT_SDF = """<?xml version='1.0'?>
 
 
 class Trail:
-    def __init__(self, node, prefix, spacing=0.12, z=1.03, color='1 0.9 0'):
+    def __init__(self, node, prefix, spacing=0.12, z=0.03, color='1 0.9 0'):
         self.node = node
         self.prefix = prefix
         self.spacing = spacing

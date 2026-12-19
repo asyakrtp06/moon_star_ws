@@ -21,7 +21,7 @@ def generate_launch_description():
     spawn_robot = Node(
         package='gazebo_ros', executable='spawn_entity.py',
         arguments=['-entity', 'deck_robot', '-file', robot,
-                   '-x', '1.95', '-y', '2.28', '-z', '1.05'],
+                   '-x', '1.95', '-y', '2.28', '-z', '0.12'],
         output='screen')
 
     return LaunchDescription([gazebo, spawn_robot])
